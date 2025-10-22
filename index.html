@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deadlock & Banker's Algorithm - Presentación Interactiva</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .slide {
+            display: none;
+            width: 100%;
+            height: 100%;
+            padding: 60px;
+            padding-bottom: 120px;
+            animation: fadeIn 0.5s;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .slide.active {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+        }
+
+        /* Estilo para scrollbar personalizada */
+        .slide::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .slide::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .slide::-webkit-scrollbar-thumb {
+            background: rgba(255, 215, 0, 0.5);
+            border-radius: 10px;
+        }
+
+        .slide::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 215, 0, 0.8);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-size: 4em;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        h2 {
+            font-size: 3em;
+            margin-bottom: 40px;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        h3 {
+            font-size: 2em;
+            margin: 20px 0;
+            color: #ffd700;
+        }
+
+        p, li {
+            font-size: 1.5em;
+            line-height: 1.8;
+            margin: 10px 0;
+        }
+
+        .subtitle {
+            font-size: 1.8em;
+            opacity: 0.9;
+        }
+
+        .content-box {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            margin: 20px 0;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            max-width: 1200px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            transition: transform 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 215, 0, 0.8);
+        }
+
+        .card-title {
+            font-size: 1.8em;
+            color: #ffd700;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        li::before {
+            content: "▸ ";
+            color: #ffd700;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .navigation {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            gap: 15px;
+            z-index: 1000;
+        }
+
+        .nav-button {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-button:hover {
+            background: rgba(255, 215, 0, 0.3);
+            border-color: #ffd700;
+            transform: scale(1.05);
+        }
+
+        .slide-counter {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 1.2em;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .example-box {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            border-radius: 15px;
+            font-family: 'Courier New', monospace;
+            margin: 20px 0;
+            border-left: 5px solid #ffd700;
+        }
+
+        .highlight {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .matrix-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .matrix-table {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        th {
+            background: rgba(255, 215, 0, 0.3);
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .demo-controls {
+            display: flex;
+            gap: 20px;
+            margin: 30px 0;
+            justify-content: center;
+        }
+
+        .demo-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 2px solid #ffd700;
+            color: white;
+            padding: 20px 40px;
+            font-size: 1.3em;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .demo-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .output-box {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 30px;
+            border-radius: 15px;
+            font-family: 'Courier New', monospace;
+            margin: 20px 0;
+            min-height: 200px;
+            max-height: 400px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border: 2px solid rgba(255, 215, 0, 0.5);
+            width: 90%;
+        }
+
+        .output-box::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .output-box::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .output-box::-webkit-scrollbar-thumb {
+            background: rgba(255, 215, 0, 0.5);
+            border-radius: 10px;
+        }
+
+        .output-box::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 215, 0, 0.8);
+        }
+
+        .success {
+            color: #4ade80;
+            font-weight: bold;
+        }
+
+        .error {
+            color: #f87171;
+            font-weight: bold;
+        }
+
+        .warning {
+            color: #fbbf24;
+            font-weight: bold;
+        }
+
+        .process-step {
+            margin: 15px 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            border-left: 4px solid #ffd700;
+        }
+
+        .emoji {
+            font-size: 1.5em;
+            margin-right: 10px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        .conclusion-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .pro-box {
+            background: rgba(74, 222, 128, 0.2);
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid rgba(74, 222, 128, 0.5);
+        }
+
+        .con-box {
+            background: rgba(248, 113, 113, 0.2);
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid rgba(248, 113, 113, 0.5);
+        }
+
+        .timer {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px 40px;
+            border-radius: 50px;
+            font-size: 2em;
+            font-weight: bold;
+            border: 2px solid #ffd700;
+            font-family: 'Courier New', monospace;
+        }
+
+        .start-timer-btn {
+            margin-top: 30px;
+            background: rgba(74, 222, 128, 0.3);
+            border: 2px solid #4ade80;
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .start-timer-btn:hover {
+            background: rgba(74, 222, 128, 0.5);
+            transform: scale(1.05);
+        }
+
+        /* Indicador de scroll */
+        .scroll-indicator {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 215, 0, 0.8);
+            font-size: 2em;
+            animation: bounce 2s infinite;
+            pointer-events: none;
+            z-index: 500;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            40% {
+                transform: translateX(-50%) translateY(-10px);
+            }
+            60% {
+                transform: translateX(-50%) translateY(-5px);
+            }
+        }
+
+        .scroll-indicator.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Slide 1: Portada -->
+        <div class="slide active" style="justify-content: center;">
+            <h1 class="pulse">🔒 DEADLOCK</h1>
+            <h2>Banker's Algorithm</h2>
+            <p class="subtitle">Prevención de Interbloqueos en Sistemas Operativos</p>
+            <button class="start-timer-btn" onclick="startTimer()">⏱️ Iniciar Cronómetro (5 min)</button>
+        </div>
+
+        <!-- Slide 2: ¿Qué es un Deadlock? -->
+        <div class="slide">
+            <h2>¿Qué es un Deadlock?</h2>
+            <div class="content-box">
+                <p><span class="emoji">🔴</span><strong>Deadlock (Interbloqueo):</strong> Situación donde dos o más procesos esperan indefinidamente por recursos retenidos entre sí.</p>
+
+                <div class="example-box">
+                    <p><span class="highlight">Ejemplo Clásico:</span></p>
+                    <p>Proceso P1: tiene Recurso A, necesita B</p>
+                    <p>Proceso P2: tiene Recurso B, necesita A</p>
+                    <p style="margin-top: 20px; color: #f87171;">→ DEADLOCK: Ambos esperan indefinidamente ❌</p>
+                </div>
+
+                <div class="example-box" style="border-left-color: #4ade80;">
+                    <p><span class="highlight">Analogía Real:</span></p>
+                    <p>🚗 Dos autos en un cruce estrecho</p>
+                    <p>🚗 Ninguno puede avanzar sin que el otro retroceda</p>
+                    <p>🚗 Pero ninguno quiere retroceder</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: Las 4 Condiciones de Coffman -->
+        <div class="slide">
+            <h2>Las 4 Condiciones de Coffman</h2>
+            <p>Para que ocurra un deadlock, deben cumplirse <span class="highlight">TODAS</span> simultáneamente:</p>
+
+            <div class="grid">
+                <div class="card">
+                    <div class="card-title">1️⃣ Mutual Exclusion</div>
+                    <p>Los recursos no pueden ser compartidos</p>
+                    <p>Solo un proceso a la vez</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">2️⃣ Hold and Wait</div>
+                    <p>Un proceso retiene recursos</p>
+                    <p>Mientras espera adquirir otros</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">3️⃣ No Preemption</div>
+                    <p>Recursos no pueden quitarse</p>
+                    <p>Solo el proceso puede liberarlos</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">4️⃣ Circular Wait</div>
+                    <p>Existe un ciclo de espera</p>
+                    <p>P1 → P2 → P3 → ... → P1</p>
+                </div>
+            </div>
+
+            <div class="content-box" style="margin-top: 30px;">
+                <p class="highlight">💡 Eliminar UNA condición = Prevenir deadlock</p>
+            </div>
+        </div>
+
+        <!-- Slide 4: Banker's Algorithm - Concepto -->
+        <div class="slide">
+            <h2>🏦 Banker's Algorithm</h2>
+
+            <div class="content-box">
+                <h3>¿Qué es?</h3>
+                <p>Algoritmo de <span class="highlight">PREVENCIÓN</span> de deadlocks desarrollado por Edsger Dijkstra</p>
+                <p style="margin-top: 20px;">Su nombre viene de la analogía con un <span class="highlight">banquero conservador</span> que debe asegurarse de tener suficiente dinero para todos sus clientes.</p>
+            </div>
+
+            <div class="grid">
+                <div class="card" style="background: rgba(74, 222, 128, 0.2); border-color: #4ade80;">
+                    <div class="card-title">✅ Estado Seguro</div>
+                    <p>Existe al menos UNA secuencia donde TODOS los procesos pueden terminar</p>
+                    <p style="color: #4ade80; margin-top: 15px;">P1 → P3 → P0 → P2 → P4</p>
+                </div>
+
+                <div class="card" style="background: rgba(248, 113, 113, 0.2); border-color: #f87171;">
+                    <div class="card-title">⚠️ Estado Inseguro</div>
+                    <p>NO existe tal secuencia</p>
+                    <p style="color: #f87171; margin-top: 15px;">Posible DEADLOCK</p>
+                </div>
+            </div>
+
+            <div class="content-box" style="margin-top: 30px; background: rgba(255, 215, 0, 0.2); border-color: #ffd700;">
+                <p class="highlight" style="font-size: 1.8em;">⚠️ IMPORTANTE: Banker's Algorithm PREVIENE deadlocks, NO los recupera</p>
+            </div>
+        </div>
+
+        <!-- Slide 5: Matrices del Sistema -->
+        <div class="slide">
+            <h2>📊 Matrices del Sistema</h2>
+
+            <div class="matrix-container">
+                <div class="matrix-table">
+                    <h3 style="margin-bottom: 20px;">Estructuras de Datos</h3>
+                    <table>
+                        <tr>
+                            <th>Matriz</th>
+                            <th>Descripción</th>
+                            <th>Dimensión</th>
+                        </tr>
+                        <tr>
+                            <td><span class="highlight">Available</span></td>
+                            <td>Recursos disponibles actualmente</td>
+                            <td>[m]</td>
+                        </tr>
+                        <tr>
+                            <td><span class="highlight">Max</span></td>
+                            <td>Necesidad máxima de cada proceso</td>
+                            <td>[n][m]</td>
+                        </tr>
+                        <tr>
+                            <td><span class="highlight">Allocation</span></td>
+                            <td>Recursos ya asignados</td>
+                            <td>[n][m]</td>
+                        </tr>
+                        <tr>
+                            <td><span class="highlight">Need</span></td>
+                            <td>Recursos que aún faltan</td>
+                            <td>[n][m]</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="example-box">
+                    <p style="font-size: 1.8em;"><span class="highlight">Fórmula Clave:</span></p>
+                    <p style="font-size: 2em; margin-top: 20px; text-align: center;">
+                        Need[i][j] = Max[i][j] - Allocation[i][j]
+                    </p>
+                </div>
+
+                <div class="content-box">
+                    <p><strong>Donde:</strong></p>
+                    <ul>
+                        <li><span class="highlight">n</span> = número de procesos</li>
+                        <li><span class="highlight">m</span> = número de tipos de recursos</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: Algoritmo de Seguridad -->
+        <div class="slide">
+            <h2>🔍 Algoritmo de Seguridad</h2>
+
+            <div class="content-box">
+                <div class="example-box">
+                    <p style="font-size: 1.3em; line-height: 2;">
+                        <strong>1.</strong> Work = Available<br>
+                        <strong>2.</strong> Finish[i] = false (para todos)<br><br>
+
+                        <strong>3.</strong> MIENTRAS queden procesos sin terminar:<br>
+                        <span style="margin-left: 40px;">a) Buscar proceso i donde:</span><br>
+                        <span style="margin-left: 80px; color: #ffd700;">• Finish[i] = false</span><br>
+                        <span style="margin-left: 80px; color: #ffd700;">• Need[i] ≤ Work</span><br><br>
+
+                        <span style="margin-left: 40px;">b) Si se encuentra:</span><br>
+                        <span style="margin-left: 80px; color: #4ade80;">• Work = Work + Allocation[i]</span><br>
+                        <span style="margin-left: 80px; color: #4ade80;">• Finish[i] = true</span><br><br>
+
+                        <span style="margin-left: 40px;">c) Si NO se encuentra:</span><br>
+                        <span style="margin-left: 80px; color: #f87171;">→ ESTADO INSEGURO ⚠️</span><br><br>
+
+                        <strong>4.</strong> Si todos Finish[i] = true:<br>
+                        <span style="margin-left: 40px; color: #4ade80;">→ ESTADO SEGURO ✅</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: Ejemplo Práctico -->
+        <div class="slide">
+            <h2>💼 Ejemplo Práctico</h2>
+
+            <div class="matrix-table">
+                <h3>Sistema: 5 procesos, 3 recursos (A, B, C)</h3>
+                <p style="margin: 20px 0;">Recursos totales: A=10, B=5, C=7 | <span class="highlight">Disponibles: [3, 3, 2]</span></p>
+
+                <table>
+                    <tr>
+                        <th>Proceso</th>
+                        <th>Allocation</th>
+                        <th>Max</th>
+                        <th>Need</th>
+                    </tr>
+                    <tr>
+                        <td>P0</td>
+                        <td>[0, 1, 0]</td>
+                        <td>[7, 5, 3]</td>
+                        <td>[7, 4, 3]</td>
+                    </tr>
+                    <tr style="background: rgba(74, 222, 128, 0.2);">
+                        <td>P1</td>
+                        <td>[2, 0, 0]</td>
+                        <td>[3, 2, 2]</td>
+                        <td><span class="success">[1, 2, 2] ✓</span></td>
+                    </tr>
+                    <tr>
+                        <td>P2</td>
+                        <td>[3, 0, 2]</td>
+                        <td>[9, 0, 2]</td>
+                        <td>[6, 0, 0]</td>
+                    </tr>
+                    <tr style="background: rgba(74, 222, 128, 0.2);">
+                        <td>P3</td>
+                        <td>[2, 1, 1]</td>
+                        <td>[2, 2, 2]</td>
+                        <td><span class="success">[0, 1, 1] ✓</span></td>
+                    </tr>
+                    <tr>
+                        <td>P4</td>
+                        <td>[0, 0, 2]</td>
+                        <td>[4, 3, 3]</td>
+                        <td>[4, 3, 1]</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="content-box" style="margin-top: 30px; background: rgba(74, 222, 128, 0.2);">
+                <p style="font-size: 2em; text-align: center;">
+                    <span class="emoji">✅</span> Secuencia Segura: <span class="highlight">P1 → P3 → P0 → P2 → P4</span>
+                </p>
+            </div>
+        </div>
+
+        <!-- Slide 8: Demo Interactiva -->
+        <div class="slide">
+            <h2>🎮 Demostración Interactiva</h2>
+
+            <div class="demo-controls">
+                <button class="demo-button" onclick="runSafeDemo()">✅ Ejecutar Ejemplo Seguro</button>
+                <button class="demo-button" onclick="runUnsafeDemo()">⚠️ Ejecutar Ejemplo Inseguro</button>
+                <button class="demo-button" onclick="clearOutput()">🗑️ Limpiar</button>
+            </div>
+
+            <div class="output-box" id="demo-output">
+                <p style="text-align: center; opacity: 0.5;">Haz clic en un botón para ejecutar una demostración...</p>
+            </div>
+        </div>
+
+        <!-- Slide 9: Sistemas Operativos Modernos -->
+        <div class="slide">
+            <h2>💻 Deadlocks en Sistemas Operativos Reales</h2>
+            <p style="font-size: 1.3em; margin-bottom: 30px;">¿Qué usan Windows, macOS y Linux?</p>
+
+            <div class="content-box" style="background: rgba(255, 215, 0, 0.15); border-color: #ffd700; margin-bottom: 30px;">
+                <p style="font-size: 1.4em; text-align: center;">
+                    <span class="emoji">⚠️</span> <span class="highlight">NINGUNO usa Banker's Algorithm</span>
+                </p>
+                <p style="text-align: center; margin-top: 15px; font-size: 1.2em;">
+                    Razón: Overhead demasiado alto, difícil conocer necesidades máximas
+                </p>
+            </div>
+
+            <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
+                <div class="card" style="background: rgba(0, 120, 212, 0.2); border-color: #0078d4;">
+                    <div class="card-title" style="color: #0078d4;">🪟 Windows</div>
+                    <ul style="font-size: 1.1em;">
+                        <li>Detección + Recuperación</li>
+                        <li>Timeouts en recursos</li>
+                        <li>Wait Chain Traversal</li>
+                        <li>Termina procesos/threads</li>
+                        <li>Resource Manager</li>
+                    </ul>
+                </div>
+
+                <div class="card" style="background: rgba(128, 128, 128, 0.2); border-color: #888;">
+                    <div class="card-title" style="color: #ccc;">🍎 macOS</div>
+                    <ul style="font-size: 1.1em;">
+                        <li>Orden en locks (kernel)</li>
+                        <li>Timeouts en operaciones</li>
+                        <li>Herencia BSD/Unix</li>
+                        <li>Detección post-mortem</li>
+                        <li>Crash reports</li>
+                    </ul>
+                </div>
+
+                <div class="card" style="background: rgba(255, 165, 0, 0.2); border-color: #ffa500;">
+                    <div class="card-title" style="color: #ffa500;">🐧 Linux</div>
+                    <ul style="font-size: 1.1em;">
+                        <li>Enfoque del Avestruz</li>
+                        <li>Lockdep (debugging)</li>
+                        <li>Orden de locks (convención)</li>
+                        <li>Herramientas: pstack, gdb</li>
+                        <li>Confía en programación correcta</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="matrix-container" style="margin-top: 30px;">
+                <div class="matrix-table">
+                    <h3 style="margin-bottom: 20px;">Comparación de Estrategias</h3>
+                    <table>
+                        <tr>
+                            <th>Sistema</th>
+                            <th>Prevención</th>
+                            <th>Detección</th>
+                            <th>Recuperación</th>
+                            <th>Enfoque Principal</th>
+                        </tr>
+                        <tr>
+                            <td><strong>Windows</strong></td>
+                            <td style="color: #f87171;">✗ No</td>
+                            <td style="color: #4ade80;">✓ Sí (Wait Chains)</td>
+                            <td style="color: #4ade80;">✓ Sí (Timeout/Kill)</td>
+                            <td><span class="highlight">Detección + Recuperación</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>macOS</strong></td>
+                            <td style="color: #fbbf24;">△ Parcial (Orden)</td>
+                            <td style="color: #fbbf24;">△ Limitada</td>
+                            <td style="color: #4ade80;">✓ Sí (Timeout)</td>
+                            <td><span class="highlight">Prevención Parcial</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Linux</strong></td>
+                            <td style="color: #fbbf24;">△ Convenciones</td>
+                            <td style="color: #fbbf24;">△ Lockdep (debug)</td>
+                            <td style="color: #f87171;">✗ Manual</td>
+                            <td><span class="highlight">Ignorar (Avestruz)</span></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 10: Detalles Técnicos por Sistema -->
+        <div class="slide">
+            <h2>🔧 Técnicas Específicas por Sistema</h2>
+
+            <div class="content-box">
+                <h3 style="color: #0078d4;">🪟 Windows - Técnicas Avanzadas</h3>
+                <div class="example-box">
+                    <p><span class="highlight">Wait Chain Traversal (WCT):</span></p>
+                    <ul style="font-size: 1.2em; line-height: 1.8;">
+                        <li>API que permite detectar deadlocks en threads</li>
+                        <li>Construye grafo de dependencias de recursos</li>
+                        <li>Usado por Task Manager y herramientas de debug</li>
+                        <li>Puede identificar el thread bloqueante</li>
+                    </ul>
+                </div>
+
+                <div class="example-box" style="border-left-color: #0078d4; margin-top: 20px;">
+                    <p><span class="highlight">Resource Manager:</span></p>
+                    <ul style="font-size: 1.2em; line-height: 1.8;">
+                        <li>Timeouts configurables en mutex y semáforos</li>
+                        <li>WaitForSingleObject() con tiempo límite</li>
+                        <li>Si timeout expira → error y liberación</li>
+                        <li>Evita esperas infinitas</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="content-box" style="margin-top: 30px;">
+                <h3 style="color: #ccc;">🍎 macOS - Herencia Unix/BSD</h3>
+                <div class="example-box">
+                    <p><span class="highlight">Orden de Locks en Kernel:</span></p>
+                    <ul style="font-size: 1.2em; line-height: 1.8;">
+                        <li>Reglas estrictas de orden para locks del kernel</li>
+                        <li>Ejemplo: siempre adquirir lock A antes que B</li>
+                        <li>Evita circular wait (4ta condición)</li>
+                        <li>Documentado en código del kernel</li>
+                    </ul>
+                </div>
+
+                <div class="example-box" style="border-left-color: #888; margin-top: 20px;">
+                    <p><span class="highlight">Detección Post-Mortem:</span></p>
+                    <ul style="font-size: 1.2em; line-height: 1.8;">
+                        <li>Crash reports cuando ocurre deadlock</li>
+                        <li>Console.app muestra logs del sistema</li>
+                        <li>Instruments.app para análisis de concurrencia</li>
+                        <li>spindump para detectar procesos bloqueados</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="content-box" style="margin-top: 30px;">
+                <h3 style="color: #ffa500;">🐧 Linux - Filosofía del Avestruz</h3>
+                <div class="example-box">
+                    <p><span class="highlight">Lockdep (Lock Dependency Validator):</span></p>
+                    <ul style="font-size: 1.2em; line-height: 1.8;">
+                        <li>Herramienta de debug en el kernel</li>
+                        <li>Detecta posibles circular dependencies</li>
+                        <li>Solo en kernels de desarrollo (CONFIG_LOCKDEP)</li>
+                        <li>Runtime overhead significativo</li>
+                    </ul>
+                </div>
+
+                <div class="example-box" style="border-left-color: #ffa500; margin-top: 20px;">
+                    <p><span class="highlight">Herramientas de Usuario:</span></p>
+                    <ul style="font-size: 1.2em; line-height: 1.8;">
+                        <li><strong>pstack:</strong> Stack trace de procesos bloqueados</li>
+                        <li><strong>gdb:</strong> Debugging manual de deadlocks</li>
+                        <li><strong>/proc/locks:</strong> Ver locks activos</li>
+                        <li><strong>strace:</strong> Rastrear system calls bloqueados</li>
+                    </ul>
+                </div>
+
+                <div class="example-box" style="border-left-color: #4ade80; margin-top: 20px;">
+                    <p><span class="highlight">Convenciones de Programación:</span></p>
+                    <ul style="font-size: 1.2em; line-height: 1.8;">
+                        <li>Orden documentado para spinlocks del kernel</li>
+                        <li>Lock ordering rules en documentación</li>
+                        <li>Responsabilidad del programador</li>
+                        <li>Review de código para prevenir deadlocks</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 11: ¿Por qué no Banker's Algorithm? -->
+        <div class="slide">
+            <h2>🤔 ¿Por qué no usan Banker's Algorithm?</h2>
+
+            <div class="content-box" style="background: rgba(248, 113, 113, 0.2); border-color: #f87171;">
+                <h3>❌ Razones Técnicas</h3>
+                <div class="grid" style="margin-top: 30px;">
+                    <div class="card">
+                        <div class="card-title">1. Necesidades Desconocidas</div>
+                        <p>Los procesos NO conocen sus necesidades máximas de antemano</p>
+                        <p style="margin-top: 10px; font-style: italic;">Ej: Un navegador no sabe cuánta memoria necesitará</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">2. Overhead Inaceptable</div>
+                        <p>Verificar estado seguro en cada solicitud es MUY costoso</p>
+                        <p style="margin-top: 10px; font-style: italic;">O(n²m) por cada malloc(), lock(), etc.</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">3. Recursos Dinámicos</div>
+                        <p>Los recursos aparecen y desaparecen dinámicamente</p>
+                        <p style="margin-top: 10px; font-style: italic;">Ej: Dispositivos USB, conexiones de red</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">4. Baja Utilización</div>
+                        <p>Desperdicia recursos para mantener seguridad</p>
+                        <p style="margin-top: 10px; font-style: italic;">En sistemas modernos, eficiencia > seguridad</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-box" style="margin-top: 40px; background: rgba(74, 222, 128, 0.2); border-color: #4ade80;">
+                <h3>✅ Estrategias Prácticas Adoptadas</h3>
+                <div class="example-box" style="border-left-color: #4ade80;">
+                    <ul style="font-size: 1.3em; line-height: 2;">
+                        <li><strong>Timeouts:</strong> Si espera > X segundos → error y retry</li>
+                        <li><strong>Orden de Recursos:</strong> Siempre adquirir en mismo orden</li>
+                        <li><strong>Try-Lock:</strong> Intentar sin bloquear, si falla → liberar todo</li>
+                        <li><strong>Detección:</strong> Herramientas que detectan deadlocks ya ocurridos</li>
+                        <li><strong>Recovery:</strong> Matar procesos, reiniciar servicios</li>
+                        <li><strong>Logging:</strong> Registrar para análisis post-mortem</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="content-box" style="margin-top: 40px; background: rgba(255, 215, 0, 0.15);">
+                <p style="font-size: 1.5em; text-align: center;">
+                    <span class="emoji">💡</span> <span class="highlight">Trade-off Moderno:</span>
+                </p>
+                <p style="font-size: 1.3em; text-align: center; margin-top: 20px;">
+                    Preferible tener deadlocks <strong>raros</strong> que sacrificar <strong>performance</strong> constantemente
+                </p>
+            </div>
+        </div>
+
+        <!-- Slide 12: Conclusiones -->
+        <div class="slide">
+            <h2>📚 Conclusiones</h2>
+
+            <div class="conclusion-grid">
+                <div class="pro-box">
+                    <h3 style="color: #4ade80;">✅ Ventajas</h3>
+                    <ul>
+                        <li>Previene deadlocks 100%</li>
+                        <li>Sistema siempre seguro</li>
+                        <li>Decisiones en tiempo real</li>
+                        <li>Garantía matemática</li>
+                    </ul>
+                </div>
+
+                <div class="con-box">
+                    <h3 style="color: #f87171;">❌ Desventajas</h3>
+                    <ul>
+                        <li>Requiere conocer necesidades máximas</li>
+                        <li>Menor utilización de recursos</li>
+                        <li>Overhead computacional</li>
+                        <li>No funciona con necesidades dinámicas</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="content-box" style="margin-top: 30px;">
+                <h3>🎯 Puntos Clave</h3>
+                <ul style="font-size: 1.3em;">
+                    <li>Banker's Algorithm <span class="highlight">PREVIENE</span> deadlocks (no los recupera)</li>
+                    <li>Se necesitan las <span class="highlight">4 condiciones simultáneas</span> para deadlock</li>
+                    <li>Trade-off fundamental: <span class="highlight">SEGURIDAD vs EFICIENCIA</span></li>
+                    <li>Usado en sistemas críticos: aviación, medicina, control industrial</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 13: Gracias -->
+        <div class="slide" style="justify-content: center;">
+            <h1 class="pulse">¡Gracias!</h1>
+            <h2>¿Preguntas?</h2>
+            <div class="content-box" style="margin-top: 50px;">
+                <p style="font-size: 1.5em;">📧 Material completo disponible en los archivos Python</p>
+                <p style="font-size: 1.5em; margin-top: 20px;">🐍 <span class="highlight">bankers_algorithm.py</span></p>
+                <p style="font-size: 1.5em;">🐍 <span class="highlight">ejemplo_simple.py</span></p>
+            </div>
+            <div class="content-box" style="margin-top: 30px; background: rgba(74, 222, 128, 0.15);">
+                <h3>📚 Resumen Final</h3>
+                <ul style="font-size: 1.2em; margin-top: 20px;">
+                    <li>Banker's Algorithm = Prevención teórica perfecta</li>
+                    <li>Windows, macOS, Linux = Soluciones prácticas</li>
+                    <li>Trade-off: Seguridad vs Performance</li>
+                    <li>En la práctica: Detección + Recuperación > Prevención</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide-counter">
+        <span id="current-slide">1</span> / <span id="total-slides">10</span>
+    </div>
+
+    <div class="navigation">
+        <button class="nav-button" onclick="prevSlide()">← Anterior</button>
+        <button class="nav-button" onclick="nextSlide()">Siguiente →</button>
+    </div>
+
+    <div class="timer" id="timer" style="display: none;">
+        <span id="timer-display">5:00</span>
+    </div>
+
+    <div class="scroll-indicator" id="scroll-indicator">
+        ↓ Scroll ↓
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        let timerInterval = null;
+        let timeLeft = 300; // 5 minutos en segundos
+
+        document.getElementById('total-slides').textContent = totalSlides;
+
+        function showSlide(n) {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (n + totalSlides) % totalSlides;
+            slides[currentSlide].classList.add('active');
+            document.getElementById('current-slide').textContent = currentSlide + 1;
+
+            // Resetear scroll al inicio del slide
+            slides[currentSlide].scrollTop = 0;
+
+            // Verificar si el slide necesita scroll y mostrar indicador
+            checkScrollIndicator();
+        }
+
+        function checkScrollIndicator() {
+            const currentSlideEl = slides[currentSlide];
+            const scrollIndicator = document.getElementById('scroll-indicator');
+
+            // Verificar si el contenido excede la altura visible
+            if (currentSlideEl.scrollHeight > currentSlideEl.clientHeight) {
+                scrollIndicator.classList.remove('hidden');
+
+                // Ocultar indicador si el usuario hace scroll hasta el final
+                currentSlideEl.addEventListener('scroll', function() {
+                    if (currentSlideEl.scrollTop + currentSlideEl.clientHeight >= currentSlideEl.scrollHeight - 50) {
+                        scrollIndicator.classList.add('hidden');
+                    } else {
+                        scrollIndicator.classList.remove('hidden');
+                    }
+                });
+            } else {
+                scrollIndicator.classList.add('hidden');
+            }
+        }
+
+        function nextSlide() {
+            showSlide(currentSlide + 1);
+        }
+
+        function prevSlide() {
+            showSlide(currentSlide - 1);
+        }
+
+        // Navegación con teclado
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                prevSlide();
+            }
+        });
+
+        // Temporizador
+        function startTimer() {
+            document.getElementById('timer').style.display = 'block';
+            timeLeft = 300;
+
+            if (timerInterval) clearInterval(timerInterval);
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+
+                document.getElementById('timer-display').textContent =
+                    `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    document.getElementById('timer-display').textContent = '¡TIEMPO!';
+                    document.getElementById('timer').style.background = 'rgba(248, 113, 113, 0.8)';
+                } else if (timeLeft <= 60) {
+                    document.getElementById('timer').style.background = 'rgba(251, 191, 36, 0.8)';
+                }
+            }, 1000);
+        }
+
+        // Demos interactivas
+        function clearOutput() {
+            document.getElementById('demo-output').innerHTML =
+                '<p style="text-align: center; opacity: 0.5;">Haz clic en un botón para ejecutar una demostración...</p>';
+        }
+
+        function runSafeDemo() {
+            const output = document.getElementById('demo-output');
+            output.innerHTML = '';
+
+            const steps = [
+                { text: '🔍 Verificando Estado Seguro...', delay: 0 },
+                { text: 'Recursos Disponibles: [3, 3, 2]', delay: 500 },
+                { text: '', delay: 700 },
+                { text: '<span class="success">✓ Proceso P1 puede ejecutarse</span>', delay: 1000 },
+                { text: '  Need: [1, 2, 2] ≤ Work: [3, 3, 2]', delay: 1200 },
+                { text: '  Work después: [5, 3, 2]', delay: 1400 },
+                { text: '', delay: 1600 },
+                { text: '<span class="success">✓ Proceso P3 puede ejecutarse</span>', delay: 1800 },
+                { text: '  Need: [0, 1, 1] ≤ Work: [5, 3, 2]', delay: 2000 },
+                { text: '  Work después: [7, 4, 3]', delay: 2200 },
+                { text: '', delay: 2400 },
+                { text: '<span class="success">✓ Proceso P0 puede ejecutarse</span>', delay: 2600 },
+                { text: '  Need: [7, 4, 3] ≤ Work: [7, 4, 3]', delay: 2800 },
+                { text: '  Work después: [7, 5, 3]', delay: 3000 },
+                { text: '', delay: 3200 },
+                { text: '<span class="success">✓ Proceso P2 puede ejecutarse</span>', delay: 3400 },
+                { text: '<span class="success">✓ Proceso P4 puede ejecutarse</span>', delay: 3600 },
+                { text: '', delay: 3800 },
+                { text: '═══════════════════════════════════════', delay: 4000 },
+                { text: '<span class="success" style="font-size: 1.3em;">✓ ESTADO SEGURO ENCONTRADO</span>', delay: 4200 },
+                { text: '<span class="highlight">Secuencia Segura: P1 → P3 → P0 → P2 → P4</span>', delay: 4400 }
+            ];
+
+            steps.forEach(step => {
+                setTimeout(() => {
+                    const div = document.createElement('div');
+                    div.className = 'process-step';
+                    div.innerHTML = step.text;
+                    output.appendChild(div);
+                    output.scrollTop = output.scrollHeight;
+                }, step.delay);
+            });
+        }
+
+        function runUnsafeDemo() {
+            const output = document.getElementById('demo-output');
+            output.innerHTML = '';
+
+            const steps = [
+                { text: '🔍 Verificando Estado Seguro...', delay: 0 },
+                { text: 'Recursos Disponibles: [1, 1, 0]', delay: 500 },
+                { text: '', delay: 700 },
+                { text: '<span class="warning">⚠ Buscando proceso que pueda ejecutarse...</span>', delay: 1000 },
+                { text: '', delay: 1200 },
+                { text: '<span class="error">✗ P0: Need [7, 4, 3] > Work [1, 1, 0]</span>', delay: 1400 },
+                { text: '<span class="error">✗ P1: Need [1, 2, 2] > Work [1, 1, 0]</span>', delay: 1600 },
+                { text: '<span class="error">✗ P2: Need [6, 0, 0] > Work [1, 1, 0]</span>', delay: 1800 },
+                { text: '<span class="error">✗ P3: Need [0, 1, 1] > Work [1, 1, 0]</span>', delay: 2000 },
+                { text: '<span class="error">✗ P4: Need [4, 3, 1] > Work [1, 1, 0]</span>', delay: 2200 },
+                { text: '', delay: 2400 },
+                { text: '═══════════════════════════════════════', delay: 2600 },
+                { text: '<span class="error" style="font-size: 1.3em;">✗ NINGÚN proceso puede ejecutarse</span>', delay: 2800 },
+                { text: '<span class="error" style="font-size: 1.3em;">⚠️ ESTADO INSEGURO - Posible DEADLOCK</span>', delay: 3000 },
+                { text: '', delay: 3200 },
+                { text: '<span class="warning">💡 El sistema DENIEGA esta asignación para evitar deadlock</span>', delay: 3400 }
+            ];
+
+            steps.forEach(step => {
+                setTimeout(() => {
+                    const div = document.createElement('div');
+                    div.className = 'process-step';
+                    div.innerHTML = step.text;
+                    output.appendChild(div);
+                    output.scrollTop = output.scrollHeight;
+                }, step.delay);
+            });
+        }
+
+        // Mostrar slide inicial
+        showSlide(0);
+
+        // Verificar indicador de scroll cuando se redimensiona la ventana
+        window.addEventListener('resize', checkScrollIndicator);
+
+        // Verificar indicador al cargar
+        window.addEventListener('load', checkScrollIndicator);
+    </script>
+</body>
+</html>
